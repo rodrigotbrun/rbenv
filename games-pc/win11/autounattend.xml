@@ -625,6 +625,8 @@ New-Item -Path 'C:\Setup' -ItemType 'Directory' -Force | Out-Null;
 foreach( $pattern in '0*-install.ps1', 'common.ps1', 'winget-*.json' ) {
 	Get-ChildItem -Path $found -Filter $pattern -File | Copy-Item -Destination 'C:\Setup' -Force -Verbose;
 }
+# Files that came from the internet carry a Zone.Identifier mark that RemoteSigned refuses to run.
+Get-ChildItem -Path 'C:\Setup' -File | Unblock-File;
 		</File>
 		<File path="C:\Windows\Setup\Scripts\CreateSetupShortcuts.ps1">
 $desktop = [Environment]::GetFolderPath('CommonDesktopDirectory');
@@ -635,6 +637,7 @@ $items = @(
 	@{ Name = '1 - Install apps';  Script = '01-install.ps1'; Icon = 'shell32.dll,21'; };
 	@{ Name = '2 - Steam games';   Script = '02-install.ps1'; Icon = 'shell32.dll,15'; };
 	@{ Name = '3 - Dev tools';     Script = '03-install.ps1'; Icon = 'shell32.dll,25'; };
+	@{ Name = '4 - Optimize startup'; Script = '04-install.ps1'; Icon = 'shell32.dll,24'; };
 );
 
 foreach( $item in $items ) {
@@ -655,7 +658,7 @@ foreach( $item in $items ) {
 		<File path="C:\Windows\Setup\Scripts\PlaceDesktopIcons.ps1">
 # Best effort: stack the three setup shortcuts in the top-right corner of the desktop.
 # Runs in the background from FirstLogon and waits for Explorer to show the desktop.
-$names = @( '1 - Install apps'; '2 - Steam games'; '3 - Dev tools'; );
+$names = @( '1 - Install apps'; '2 - Steam games'; '3 - Dev tools'; '4 - Optimize startup'; );
 
 Add-Type -TypeDefinition @'
 using System;

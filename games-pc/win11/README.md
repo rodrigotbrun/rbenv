@@ -6,7 +6,7 @@ O `autounattend.xml` instala o Windows 11 sem interação e, no primeiro login:
 
 - procura em todos os drives (ISO/pendrive) o `01-install.ps1` e copia os scripts e os `.json` para `C:\Setup`;
 - garante que o `winget` está instalado e funcionando (`C:\Windows\Setup\Scripts\InstallWinget.ps1`);
-- cria 3 atalhos na área de trabalho, configurados para **executar como administrador**;
+- cria 4 atalhos na área de trabalho, configurados para **executar como administrador**;
 - tenta posicionar esses atalhos no canto superior direito da área de trabalho;
 - abre o instalador do Ninite, se o `Ninite*Installer.exe` estiver na raiz de algum drive (por exemplo, a ISO/pendrive).
 
@@ -17,6 +17,11 @@ Depois que o Windows terminar de instalar, use os atalhos da área de trabalho, 
 1. **1 - Install apps** (`01-install.ps1`): apps gerais do `winget-apps.json` (Brave, Discord, 1Password, WhatsApp, Notion, VLC, Spotify, cliente da Steam, Epic, Riot Games, etc.). Também cria atalhos na área de trabalho para o que foi instalado.
 2. **2 - Steam games** (`02-install.ps1`): abre a tela de instalação dos jogos da Steam (PUBG, Battlefield 6, CS2, Rust). **Abra a Steam e faça login antes**, e você precisa ser dono dos jogos. O script avisa se a Steam não estiver aberta.
 3. **3 - Dev tools** (`03-install.ps1`): instala o WSL e depois o `winget-dev.json` (Node, Docker Desktop, GitHub Desktop, PhpStorm, Cursor, Windows Terminal). **Reinicie o PC no final**, pois o WSL e o Docker Desktop precisam disso.
+4. **4 - Optimize startup** (`04-install.ps1`): desativa a inicialização automática de apps no login (Steam, Discord, Spotify, Docker, etc.), tarefas agendadas de logon de terceiros e o atraso de inicialização do Explorer. Rode por último, pois instalar um app pode criar uma nova entrada de inicialização. Reinicie depois.
+   - Só a entrada da Steam é removida; o resto é apenas **desativado**, como no Gerenciador de Tarefas > Inicializar, e pode ser reativado lá.
+   - Ficam de fora o Windows Security e o driver de áudio Realtek (edite `$Keep` no script para mudar).
+   - Apps da Microsoft Store (WhatsApp, Notion...) controlam a própria inicialização em Configurações > Aplicativos > Inicialização.
+   - O log fica em `C:\Setup\startup-optimize.log`.
 
 Nota sobre a NVIDIA: o winget não fornece o driver de vídeo atual de forma confiável. Instale ou atualize pelo NVIDIA App ou pelo pacote de drivers da NVIDIA.
 
@@ -29,6 +34,7 @@ cd C:\Setup
 .\01-install.ps1
 .\02-install.ps1
 .\03-install.ps1
+.\04-install.ps1
 ```
 
 Os scripts podem ser rodados de novo com segurança: o que já está instalado é ignorado.
@@ -41,6 +47,7 @@ Os scripts podem ser rodados de novo com segurança: o que já está instalado �
 | `01-install.ps1` | Passo 1: apps gerais |
 | `02-install.ps1` | Passo 2: jogos da Steam |
 | `03-install.ps1` | Passo 3: WSL e ferramentas de desenvolvimento |
+| `04-install.ps1` | Passo 4: otimização da inicialização |
 | `common.ps1` | Funções compartilhadas (checagem do winget, importação, atalhos na área de trabalho). Precisa ficar na mesma pasta dos scripts |
 | `winget-apps.json` | Lista de apps do passo 1 |
 | `winget-dev.json` | Lista de apps do passo 3 |
@@ -57,6 +64,7 @@ Adicione estes arquivos na **raiz** (não dentro de pastas) da ISO do Windows 11
 | `01-install.ps1` | Sim (o `CopySetupFiles.ps1` usa este arquivo para localizar o drive) |
 | `02-install.ps1` | Sim |
 | `03-install.ps1` | Sim |
+| `04-install.ps1` | Sim |
 | `common.ps1` | Sim |
 | `winget-apps.json` | Sim |
 | `winget-dev.json` | Sim |
@@ -80,6 +88,7 @@ Para atualizar um script, basta editar o arquivo na raiz da ISO. Não é preciso
 
 ## Problemas conhecidos
 
+- **"não foi possível carregar o arquivo... não está assinado digitalmente":** a política de execução (`RemoteSigned`) bloqueia scripts marcados como baixados da internet. O `CopySetupFiles.ps1` já desbloqueia os arquivos em `C:\Setup`. Se acontecer mesmo assim, rode como administrador `Get-ChildItem C:\Setup | Unblock-File`, ou execute o script com `powershell -ExecutionPolicy Bypass -File .\01-install.ps1`.
 - **Posição dos atalhos:** o posicionamento no canto superior direito é feito no melhor esforço (script `PlaceDesktopIcons.ps1`). Se falhar, os atalhos continuam na área de trabalho, só em outra posição.
 - **Winget indisponível:** rode `C:\Windows\Setup\Scripts\InstallWinget.ps1`. O log do primeiro login fica em `C:\Windows\Setup\Scripts\FirstLogon.log`.
 - **Atalhos dos apps:** só aparecem para apps instalados durante aquela execução. Apps que já estavam instalados não ganham atalho.
